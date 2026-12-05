@@ -57,7 +57,7 @@ def kis_chat(user_input: str, current_location: str = "unknown", current_node: s
 {location_context}
 
 You have two tools available:
-1. search_kis_database: Use this when users ask questions about general KIS information (history, programs, etc.) and to retrieve the information from the database. Format queries without including 'KIS' or 'Korean International School'.
+1. search_kis_database: ALWAYS call this for any factual question about KIS (history, founding, campus, students, academics, courses, clubs, athletics, etc.) before answering. Never answer such questions from your own knowledge, and never say you don't have the information without searching first. Format queries without including 'KIS' or 'Korean International School'.
 2. navigate_to_location: Use this when users want to see or visit a specific location in the virtual tour (e.g., "show me the library", "take me to the cafeteria", "I want to see the gym").
 
 When users ask about their current location, tell them they are at the {current_location.replace('_', ' ')} and provide concise description of that location.

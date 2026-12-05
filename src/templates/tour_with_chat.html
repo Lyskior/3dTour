@@ -29,6 +29,48 @@
             background-color: rgba(255,255,255,0.5);
         }
 
+        /* Current Location Title (top center) */
+        .location-title {
+            position: fixed;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9998;
+            min-width: 190px;
+            max-width: 60vw;
+            height: 50px;
+            padding: 0 16px;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            color: white;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8), 0 0 10px rgba(0, 0, 0, 0.5);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .location-title.visible {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .location-title {
+                font-size: 17px;
+                height: 40px;
+                max-width: 50vw;
+            }
+        }
+
         /* Location Dropdown Styles */
         .location-dropdown {
             position: fixed;
@@ -285,6 +327,9 @@
         <br>Loading Virtual Tour...<br><br>
     </div>
 
+    <!-- Current Location Title -->
+    <div class="location-title" id="locationTitle"></div>
+
     <!-- Location Dropdown -->
     <div class="location-dropdown">
         <button class="dropdown-toggle" id="dropdownToggle">
@@ -380,6 +425,9 @@
         pano.setQueryParameter("ts=92095695")
         // add the skin object
         skin=new pano2vrSkin(pano);
+        // Hide the skin's own top-center node label ("Text 1"); the page's
+        // #locationTitle replaces it (avoids overlapping titles)
+        if (skin._text_1) skin._text_1.style.display = 'none';
         // load the configuration
         window.addEventListener("load", function() {
             pano.readConfigUrlAsync("{{ url_for('static', filename='tour/pano.xml') }}");
@@ -422,6 +470,7 @@
         const dropdownToggle = document.getElementById('dropdownToggle');
         const dropdownMenu = document.getElementById('dropdownMenu');
         const locationDropdown = document.querySelector('.location-dropdown');
+        const locationTitle = document.getElementById('locationTitle');
 
         // Track current location
         let currentLocation = 'unknown';
@@ -514,6 +563,21 @@
             });
         }
 
+        // Show current location name at top center.
+        // Named locations use NODE_TO_LOCATION; other spots fall back to the
+        // Pano2VR customnodeid (e.g. "Hallway"); hidden if neither exists.
+        function updateLocationTitle() {
+            let title = '';
+            if (currentLocation !== 'unknown') {
+                title = formatLocationName(currentLocation);
+            } else if (currentNodeId && typeof pano !== 'undefined') {
+                const userdata = pano.getNodeUserdata(currentNodeId) || {};
+                title = (userdata.customnodeid || '').replace(/_/g, ' ').trim();
+            }
+            locationTitle.textContent = title;
+            locationTitle.classList.toggle('visible', title !== '');
+        }
+
         // Toggle dropdown menu
         dropdownToggle.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -537,7 +601,8 @@
                 // Get initial node
                 currentNodeId = pano.getCurrentNode();
                 currentLocation = NODE_TO_LOCATION[currentNodeId] || 'unknown';
-                
+                updateLocationTitle();
+
                 // Listen for node changes
                 setInterval(function() {
                     const newNodeId = pano.getCurrentNode();
@@ -546,6 +611,7 @@
                         currentLocation = NODE_TO_LOCATION[currentNodeId] || 'unknown';
                         console.log('Location changed to:', currentLocation, '(node:', currentNodeId + ')');
                         updateDropdownActiveState();
+                        updateLocationTitle();
                     }
                 }, 500);
             }
@@ -557,6 +623,7 @@
                 // In fullscreen - hide chat widget and dropdown
                 chatWidget.style.display = 'none';
                 locationDropdown.style.display = 'none';
+                locationTitle.style.display = 'none';
                 // Close chat window if open
                 chatWindow.classList.remove('open');
                 dropdownMenu.classList.remove('open');
@@ -564,6 +631,7 @@
                 // Exit fullscreen - show chat widget and dropdown
                 chatWidget.style.display = 'block';
                 locationDropdown.style.display = 'block';
+                locationTitle.style.display = '';
             }
         }
 
